@@ -1,0 +1,118 @@
+﻿@page "/applications/{id}"
+@inject NavigationManager navigationManager
+@inject Database database
+@inject ISnackbar snackbar
+@inject AuthService auth
+@inject IDialogService dialogService
+
+<MudStack>
+	<MudText Typo="Typo.h3">Application</MudText>
+
+	<MudButton Color="Color.Secondary"
+			   StartIcon="@Icons.Material.Filled.ChevronLeft"
+			   OnClick="HandleBack">
+		Back
+	</MudButton>
+
+	@if (application is not null)
+	{
+		<MudCard>
+			<MudCardContent>
+				<MudText Typo="Typo.h4">
+					@application.Name
+				</MudText>
+				<MudText Typo="Typo.caption">
+					<code>@application.Id</code>
+				</MudText>
+			</MudCardContent>
+			<MudCardActions>
+				<MudButton OnClick="HandleEdit"
+						   Color="Color.Tertiary">
+					Edit
+				</MudButton>
+				<MudButton OnClick="HandleDelete"
+						   Color="Color.Error">
+					Delete
+				</MudButton>
+			</MudCardActions>
+		</MudCard>
+	}
+</MudStack>
+
+@code
+{
+	[Parameter, EditorRequired]
+	public required string Id { get; init; }
+
+	private Application? application;
+
+	private void HandleBack()
+	{
+		navigationManager.NavigateTo("/applications");
+	}
+
+	protected override async Task OnInitializedAsync()
+	{
+		await this.Load();
+	}
+
+	private async Task Load()
+	{
+		try
+		{
+			ObjectId userId = await auth.GetUserId();
+			application = await database.Applications
+				.Find(x => x.UserId == userId && x.Id == new ObjectId(this.Id))
+				.FirstOrDefaultAsync();
+			if (application is null)
+			{
+				snackbar.Add("Application is not found", Severity.Warning);
+				return;
+			}
+
+			snackbar.Add("Application is loaded");
+		}
+		catch (Exception ex)
+		{
+			snackbar.Add(ex.Message, Severity.Error);
+		}
+	}
+
+	private void HandleEdit()
+	{
+		navigationManager.NavigateTo($"/applications/{Id}/edit");
+	}
+
+	private async Task HandleDelete()
+	{
+		try
+		{
+			if (application is null)
+			{
+				return;
+			}
+
+			if (await dialogService.ShowMessageBoxAsync(
+				"Confirmation",
+				"Are you sure to delete this application?",
+				cancelText: "Cancel") != true)
+			{
+				return;
+			}
+
+			var deleteResult = await database.Applications.DeleteOneAsync(x => x.Id == application.Id);
+			if (deleteResult.DeletedCount == 1)
+			{
+				snackbar.Add("Application is deleted", Severity.Success);
+				navigationManager.NavigateTo("/applications");
+				return;
+			}
+
+			snackbar.Add("Failed to delete", Severity.Error);
+		}
+		catch (Exception ex)
+		{
+			snackbar.Add(ex.Message, Severity.Error);
+		}
+	}
+}

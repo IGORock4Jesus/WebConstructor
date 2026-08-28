@@ -1,0 +1,28 @@
+﻿@page "/"
+
+@using WebConstructor.Services
+
+
+<AuthorizeView>
+	<Authorized>
+		<h3>Добро пожаловать, @context.User.Identity?.Name!</h3>
+		<p>Ваша роль: @context.User.FindFirst(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value</p>
+		<button class="btn btn-danger" @onclick="Logout">Выйти</button>
+	</Authorized>
+	<NotAuthorized>
+		<h3>Вы не авторизованы.</h3>
+		<a href="/auth/login" class="btn btn-primary">Перейти ко входу</a>
+	</NotAuthorized>
+</AuthorizeView>
+
+@code
+{
+	//[Inject] ClipboardService { get; set; } // Пример инъекции
+	[Inject] public required AuthenticationStateProvider AuthStateProvider { get; set; }
+
+	private async Task Logout()
+	{
+		var customAuthStateProvider = (LocalStorageAuthenticationStateProvider)AuthStateProvider;
+		await customAuthStateProvider.MarkUserAsLoggedOut();
+	}
+}

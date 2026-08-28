@@ -1,0 +1,19 @@
+﻿@page "/applications"
+@using WebConstructor.Components.Shared
+@inject AuthService auth
+@inject ApplicationService service
+@inject NavigationManager navigationManager
+@inject ISnackbar snackbar
+
+<CrudList T="Application"
+		  Title="Applications"
+		  CreateButtonTitle="Create new application"
+		  BaseUri="/applications"
+		  CrudService="service">
+	<Columns>
+		<PropertyColumn T="Application"
+						TProperty="string"
+						Property="x => x.Name"
+						Title="Name" />
+	</Columns>
+</CrudList>

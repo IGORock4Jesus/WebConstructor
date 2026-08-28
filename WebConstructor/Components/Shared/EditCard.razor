@@ -1,0 +1,59 @@
+﻿@typeparam T where T : new()
+@using System.ComponentModel.DataAnnotations
+@inject NavigationManager navigationManager
+
+<h1>@Title</h1>
+
+<button class="btn btn-secondary" @onclick="HandleBack">
+	Back
+</button>
+
+<div>
+	@* <EditForm Model="model" OnValidSubmit="HandleSubmit">
+		<DataAnnotationsValidator />
+		<div>
+			<label for="name">Name:</label>
+			<InputText id="name" />
+			<ValidationMessage For="@(() => model.Name)" />
+		</div>
+		<ValidationSummary />
+
+		<button type="submit">Create</button>
+	</EditForm> *@
+</div>
+
+@code
+{
+	[Parameter, EditorRequired]
+	public required string Title { get; init; }
+	[Parameter]
+	public required Mode StartMode { get; init; }
+	[Parameter, EditorRequired]
+	public required string BasePath { get; init; }
+
+	public enum Mode { View, Create, Edit };
+	Mode mode;
+	T model = new();
+
+	protected override void OnInitialized()
+	{
+		base.OnInitialized();
+	}
+
+	private void HandleBack()
+	{
+		navigationManager.NavigateTo("/applications");
+	}
+
+	private async Task HandleSubmit()
+	{
+		// await service.Create(model.Name);
+	}
+
+	class Model
+	{
+		[Required]
+		[StringLength(100)]
+		public string Name { get; set; } = string.Empty;
+	}
+}

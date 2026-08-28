@@ -1,0 +1,73 @@
+﻿@page "/applications/new"
+@inject NavigationManager navigationManager
+@inject AuthService auth
+@inject Database database
+@inject ISnackbar snackbar
+
+<MudStack>
+	<MudText Typo="Typo.h3">Create Application Page</MudText>
+
+	<MudButton Color="Color.Secondary"
+			   StartIcon="@Icons.Material.Filled.ChevronLeft"
+			   OnClick="HandleBack">
+		Back
+	</MudButton>
+
+	<MudForm @ref="form"
+			 @bind-IsValid="@success"
+			 @bind-Errors="@errors"
+			 OverrideFieldValidation="true"
+			 OnEnterPressed="@(() => form.ValidateAsync())"
+			 Model="model">
+		<MudCard>
+			<MudCardContent>
+				<MudTextField T="string"
+							  Label="Name"
+							  For="(() => model.Name)"
+							  @bind-Value="model.Name"
+							  Required="true"
+							  RequiredError="Name is required!"
+							  Immediate="true" />
+			</MudCardContent>
+			<MudCardActions>
+				<MudButton OnClick="HandleSubmit"
+						   Disabled="!success">
+					Create
+				</MudButton>
+			</MudCardActions>
+		</MudCard>
+	</MudForm>
+</MudStack>
+
+@code
+{
+	Application model = new() { Id = default, UserId = default, Name = string.Empty, };
+	bool success;
+	string[] errors = [];
+	MudForm form = null!;
+
+	private void HandleBack()
+	{
+		navigationManager.NavigateTo("/applications");
+	}
+
+	private async Task HandleSubmit()
+	{
+		await form.ValidateAsync();
+		if (!form.IsValid)
+		{
+			snackbar.Add(string.Join('\n', errors), Severity.Warning);
+			return;
+		}
+
+		ObjectId userId = await auth.GetUserId();
+		Application application = new()
+		{
+			Id = ObjectId.GenerateNewId(),
+			UserId = userId,
+			Name = model.Name,
+		};
+		await database.Applications.InsertOneAsync(application, null, default);
+		navigationManager.NavigateTo($"/applications/{application.Id}");
+	}
+}

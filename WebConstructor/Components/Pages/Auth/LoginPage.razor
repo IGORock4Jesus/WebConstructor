@@ -1,0 +1,64 @@
+﻿@page "/auth/login"
+@using WebConstructor.Services
+@inject UserService UserService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavManager
+
+<h3>Вход в систему</h3>
+
+<div class="col-md-4">
+	<div class="form-group mb-2">
+		<label>Email</label>
+		<input class="form-control" @bind="email" />
+	</div>
+	<div class="form-group mb-3">
+		<label>Пароль</label>
+		<input type="password" class="form-control" @bind="password" />
+	</div>
+
+	<button class="btn btn-primary" @onclick="HandleLogin">Войти</button>
+	<button class="btn btn-secondary" @onclick="HandleRegister">Регистрация</button>
+
+	@if (!string.IsNullOrEmpty(message))
+	{
+		<p class="text-info mt-2">@message</p>
+	}
+</div>
+
+@code
+{
+	private string email = "";
+	private string password = "";
+	private string message = "";
+
+	private async Task HandleLogin()
+	{
+		var user = await UserService.Authenticate(email, password, CancellationToken.None);
+		if (user != null)
+		{
+			var customAuthStateProvider = (LocalStorageAuthenticationStateProvider)AuthStateProvider;
+
+			// Сохраняем сессию и уведомляем Blazor, что мы вошли
+			await customAuthStateProvider.MarkUserAsAuthenticated(new UserSession(user.Id.ToString(), user.Email, user.Roles));
+
+			NavManager.NavigateTo("/");
+		}
+		else
+		{
+			message = "Неверный Email или пароль.";
+		}
+	}
+
+	private async Task HandleRegister()
+	{
+		var success = await UserService.Register(email, password, CancellationToken.None);
+		if (success)
+		{
+			message = "Успешная регистрация! Теперь вы можете войти.";
+		}
+		else
+		{
+			message = "Пользователь с таким Email уже существует.";
+		}
+	}
+}

@@ -1,0 +1,84 @@
+﻿@using System.Linq.Expressions
+@typeparam T where T : ICrudModel
+@inject AuthService auth
+@inject NavigationManager navigationManager
+@inject ISnackbar snackbar
+
+<MudStack>
+	<MudText Typo="Typo.h3">@Title</MudText>
+
+	<MudButton Color="Color.Primary"
+			   Variant="Variant.Filled"
+			   OnClick="HandleCreate">
+		@CreateButtonTitle
+	</MudButton>
+
+	<MudDataGrid T="T"
+				 ServerData="CrudService.GetList">
+		<Columns>
+			@Columns
+			<TemplateColumn T="T"
+							Title="Actions"
+							StickyRight="true">
+				<CellTemplate>
+					<MudButtonGroup OverrideStyles="false">
+						<MudButton Color="Color.Info"
+								   OnClick="() => HandleView(context.Item.Id)">
+							View
+						</MudButton>
+						<MudButton Color="Color.Tertiary"
+								   OnClick="() => HandleEdit(context.Item.Id)">
+							Edit
+						</MudButton>
+						<MudButton Color="Color.Error"
+								   OnClick="() => HandleDelete(context.Item.Id)">
+							Delete
+						</MudButton>
+					</MudButtonGroup>
+				</CellTemplate>
+			</TemplateColumn>
+		</Columns>
+		<PagerContent>
+			<MudDataGridPager T="T" />
+		</PagerContent>
+	</MudDataGrid>
+</MudStack>
+
+@code
+{
+	[Parameter, EditorRequired]
+	public required string Title { get; set; }
+
+	[Parameter, EditorRequired]
+	public required string CreateButtonTitle { get; set; }
+
+	[Parameter, EditorRequired]
+	public required ICrudService<T> CrudService { get; set; }
+
+	[Parameter, EditorRequired]
+	public required RenderFragment Columns { get; set; }
+
+	[Parameter, EditorRequired]
+	public required string BaseUri { get; set; }
+
+	private void HandleCreate()
+	{
+		navigationManager.NavigateTo($"{BaseUri}/new");
+	}
+
+	private void HandleView(ObjectId id)
+	{
+		navigationManager.NavigateTo($"{BaseUri}/{id}");
+	}
+
+	private void HandleEdit(ObjectId id)
+	{
+		navigationManager.NavigateTo($"{BaseUri}/{id}/edit");
+	}
+
+	private async Task HandleDelete(ObjectId id)
+	{
+		await CrudService.Delete(id);
+	}
+}
+

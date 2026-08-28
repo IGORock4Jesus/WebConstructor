@@ -1,0 +1,85 @@
+﻿@page "/applications/{id}/edit"
+@inject NavigationManager navigationManager
+@inject AuthService auth
+@inject Database database
+@inject ISnackbar snackbar
+@inject ApplicationService service
+
+<MudStack>
+	<MudText Typo="Typo.h3">Edit Application</MudText>
+
+	<MudButton Color="Color.Secondary"
+			   StartIcon="@Icons.Material.Filled.ChevronLeft"
+			   OnClick="HandleBack">
+		Back
+	</MudButton>
+
+	@if (application is not null)
+	{
+		<MudForm @ref="form"
+				 @bind-IsValid="@success"
+				 @bind-Errors="@errors"
+				 OverrideFieldValidation="true"
+				 OnEnterPressed="@(() => form.ValidateAsync())"
+				 Model="application">
+			<MudCard>
+				<MudCardContent>
+					<MudTextField T="string"
+								  Label="Name"
+								  For="(() => application.Name)"
+								  @bind-Value="application.Name"
+								  Required="true"
+								  RequiredError="Name is required!"
+								  Immediate="true" />
+				</MudCardContent>
+				<MudCardActions>
+					<MudButton OnClick="HandleSubmit"
+							   Disabled="!success">
+						Update
+					</MudButton>
+				</MudCardActions>
+			</MudCard>
+		</MudForm>
+	}
+</MudStack>
+
+@code
+{
+	[Parameter, EditorRequired]
+	public required string Id { get; init; }
+
+	private Application? application;
+
+	bool success;
+	string[] errors = [];
+	MudForm form = null!;
+
+	private void HandleBack()
+	{
+		navigationManager.NavigateTo("/applications");
+	}
+
+	protected override async Task OnInitializedAsync()
+	{
+		this.application = await this.service.Get(new ObjectId(this.Id));
+	}
+
+	private async Task HandleSubmit()
+	{
+		if (this.application is null)
+		{
+			return;
+		}
+
+		await form.ValidateAsync();
+		if (!form.IsValid)
+		{
+			snackbar.Add(string.Join('\n', errors), Severity.Warning);
+			return;
+		}
+
+		var update = new UpdateDefinitionBuilder<Application>().Set(x => x.Name, application.Name);
+		await database.Applications.UpdateOneAsync(x => x.Id == application.Id, update, null, default);
+		navigationManager.NavigateTo($"/applications/{application.Id}");
+	}
+}
